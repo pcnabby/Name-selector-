@@ -1,0 +1,598 @@
+dramatic-name-selector.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dramatic Name Selector • Team Splitter</title>
+<style>
+  :root{
+    --bg:#0f1220;
+    --card:#161a2e;
+    --ink:#e9ecff;
+    --muted:#9aa0c6;
+    --accent:#7b8cff;
+    --accent-2:#60f0a6;
+    --danger:#ff6b6b;
+    --gold:#ffc857;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -20%, #27306e33, transparent 60%),
+      radial-gradient(1200px 600px at 120% 0%, #0b8f9733, transparent 60%),
+      var(--bg);
+    overflow-x:hidden;
+  }
+  header{
+    padding:28px 20px 8px;
+    text-align:center;
+  }
+  h1{
+    margin:0 0 6px;
+    font-weight:800;
+    letter-spacing:.3px;
+  }
+  .tagline{color:var(--muted); margin:0 0 18px; font-size:14px}
+  .shell{
+    max-width:1100px; margin:0 auto; padding:12px 20px 80px;
+    display:grid; gap:18px;
+    grid-template-columns: 360px 1fr;
+  }
+  @media (max-width: 980px){ .shell{ grid-template-columns: 1fr; } }
+
+  .card{
+    background:linear-gradient(180deg, #1a1f3a 0%, #12162a 100%);
+    border:1px solid #2a2f57;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .card h2{font-size:16px; margin:0 0 10px; color:#c9d1ff}
+  .pad{padding:16px}
+
+  textarea{
+    width:100%; min-height:220px; resize:vertical;
+    border-radius:12px; border:1px solid #2b315d; padding:12px;
+    background:#0c1030; color:var(--ink); outline:none;
+    box-shadow: inset 0 0 0 1px #0c1030;
+  }
+
+  .controls{display:grid; gap:12px}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .row label{color:var(--muted); font-size:14px}
+  input[type="number"], input[type="text"], select{
+    background:#0c1030; color:var(--ink); border:1px solid #2b315d;
+    border-radius:10px; padding:10px 12px; outline:none; min-width:0;
+  }
+  input[type="number"]{ width:100px; }
+  .btn{
+    appearance:none; border:0; padding:10px 14px; border-radius:12px; cursor:pointer;
+    color:#0c1030; font-weight:700; letter-spacing:.2px; transition:.2s transform, .2s filter, .2s opacity;
+    box-shadow:var(--shadow);
+  }
+  .btn:disabled{opacity:.5; cursor:not-allowed; filter:grayscale(.2)}
+  .btn-primary{background:linear-gradient(180deg, var(--accent) 0%, #5567ff 100%); color:white}
+  .btn-ghost{background:#1a1e3f; color:#dbe0ff; border:1px solid #303768}
+  .btn-danger{background:linear-gradient(180deg, #ff8a8a 0%, #ff6b6b 100%); color:#1d0e0e}
+  .btn-accent{background:linear-gradient(180deg, #7bf6bd 0%, #60f0a6 100%); color:#05231a}
+  .spacer{flex:1}
+
+  /* Results area */
+  .stage{
+    position:relative; padding:18px; overflow:hidden;
+    border-top-left-radius:var(--radius); border-top-right-radius:var(--radius);
+    border-bottom:1px dashed #2b315d;
+  }
+  .curtain{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(1200px 300px at 50% -20%, rgba(255,255,255,.06), transparent 60%),
+      repeating-linear-gradient(90deg, #1c2146 0, #1c2146 10px, #121637 10px, #121637 20px);
+    opacity:.6; pointer-events:none;
+  }
+  .marquee{
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    min-height:46px;
+  }
+  .chip{
+    border:1px solid #2b315d; background:#0c1030; color:#dbe0ff;
+    padding:8px 12px; border-radius:999px; font-weight:700; letter-spacing:.2px;
+    animation:pop .35s ease both;
+  }
+  @keyframes pop{ from{transform:scale(.8); opacity:0} to{transform:scale(1); opacity:1} }
+
+  .roller{
+    margin:18px auto 6px; width:min(680px, 92%); height:64px; overflow:hidden;
+    border:2px solid #2b315d; border-radius:14px; background:linear-gradient(180deg,#0c1030,#0b0f26);
+    display:none; position:relative;
+  }
+  .roller-inner{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:900; letter-spacing:.5px; color:#fff; text-shadow:0 6px 20px rgba(0,0,0,.6);
+    animation: roll 1.2s linear infinite;
+  }
+  @keyframes roll{
+    0%{transform:translateY(0)}
+    25%{transform:translateY(-100%)}
+    50%{transform:translateY(0)}
+    75%{transform:translateY(100%)}
+    100%{transform:translateY(0)}
+  }
+
+  .teams{
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap:14px; padding:18px;
+  }
+  .team{
+    border:1px solid #2b315d; border-radius:14px; background:linear-gradient(180deg,#111632,#0b0f26);
+    overflow:hidden;
+  }
+  .team header{
+    display:flex; align-items:center; gap:8px; padding:10px 12px;
+    background:linear-gradient(180deg, #1a1f3d, #151a34);
+    border-bottom:1px solid #2a2f57; justify-content:space-between;
+  }
+  .team header input{
+    background:transparent; border:0; color:#fff; font-weight:800; font-size:15px; width:100%;
+    outline:none;
+  }
+  .team header .badge{
+    font-size:12px; color:#0d1a17; background:var(--accent-2); padding:4px 8px; border-radius:999px; font-weight:800;
+  }
+  .team ul{list-style:none; margin:0; padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px}
+  .team li{
+    background:#0c1030; color:#cfe3ff; border:1px solid #2b315d; border-radius:999px; padding:6px 10px; font-weight:700; letter-spacing:.2px;
+  }
+
+  .history{
+    display:flex; flex-direction:column; gap:10px; max-height:380px; overflow:auto; padding:14px;
+  }
+  .hist-item{
+    border:1px solid #2b315d; border-radius:12px; background:#0c1030; padding:10px;
+  }
+  .hist-top{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .hist-top .time{color:var(--muted); font-size:12px}
+  .hist-teams{display:flex; flex-wrap:wrap; gap:8px}
+  .hist-teams span{background:#121740; border:1px solid #2b315d; border-radius:999px; padding:4px 8px; font-size:12px; color:#cfe3ff}
+
+  .tips{color:var(--muted); font-size:13px}
+  .footer{
+    position:fixed; inset:auto 0 0 0; padding:10px 16px; background:linear-gradient(180deg, rgba(10,12,25,.0), rgba(10,12,25,.9) 30%, rgba(10,12,25,1));
+    display:flex; justify-content:center;
+  }
+
+  /* Confetti */
+  .confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden}
+  .piece{
+    position:absolute; width:8px; height:14px; background:var(--gold); top:-20px; opacity:.9;
+    animation: fall linear forwards; transform:rotate(0deg);
+  }
+  @keyframes fall{
+    to{ transform:translateY(110vh) rotate(720deg); opacity:1}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎭 Dramatic Name Selector & Team Splitter</h1>
+    <p class="tagline">Paste names, choose team count, hit <strong>Randomise</strong> and watch the drama unfold.</p>
+  </header>
+
+  <div class="shell">
+    <!-- Left: Inputs -->
+    <section class="card">
+      <div class="pad">
+        <h2>1) Paste or type names (one per line)</h2>
+        <textarea id="names" placeholder="e.g.
+Alice
+Ben
+Chitra
+Diego
+Esha
+Fahri"></textarea>
+        <div class="tips" style="margin-top:8px">Blank lines are ignored · Duplicates can be optionally removed below.</div>
+      </div>
+      <div class="pad controls">
+        <div class="row">
+          <label for="teamCount"><strong>Number of teams</strong></label>
+          <input type="number" id="teamCount" min="1" max="32" value="2" />
+          <span class="tips">You can rename teams after the split.</span>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="removeDupes" checked /> Remove duplicate names</label>
+          <label><input type="checkbox" id="balanceTeams" checked /> Balance team sizes</label>
+          <label><input type="checkbox" id="dramaticReveal" checked /> Dramatic reveal</label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="randomiseBtn">🎲 Randomise</button>
+          <button class="btn btn-ghost" id="shuffleAgainBtn" disabled>🔁 Randomise again</button>
+          <button class="btn btn-accent" id="saveSnapshotBtn" disabled>📌 Save to history</button>
+          <span class="spacer"></span>
+          <button class="btn btn-danger" id="clearAllBtn">🧹 Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Stage & Results -->
+    <section class="card" aria-live="polite">
+      <div class="stage">
+        <div class="curtain" aria-hidden="true"></div>
+        <div class="marquee" id="marquee" aria-hidden="true"></div>
+        <div class="roller" id="roller" aria-hidden="true">
+          <div class="roller-inner" id="rollerInner">Ready…</div>
+        </div>
+      </div>
+      <div class="teams" id="teams"></div>
+      <div class="pad">
+        <h2>History</h2>
+        <div class="history" id="history"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-ghost" id="exportCsvBtn">⬇️ Export CSV</button>
+          <button class="btn btn-ghost" id="copyTextBtn">📋 Copy as text</button>
+          <span class="spacer"></span>
+          <button class="btn btn-danger" id="clearHistoryBtn">🗑️ Clear history</button>
+        </div>
+        <p class="tips" style="margin-top:8px">History auto-saves locally—your splits persist across refreshes. You can also export them.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">
+    <div class="card pad" style="max-width:1000px; width:100%; text-align:center">
+      Pro tip: Edit the team name chips directly; we’ll remember your custom names for the current split.
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+<script>
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+  const textarea = $('#names');
+  const teamCountInput = $('#teamCount');
+  const removeDupes = $('#removeDupes');
+  const balanceTeams = $('#balanceTeams');
+  const dramaticReveal = $('#dramaticReveal');
+  const randomiseBtn = $('#randomiseBtn');
+  const shuffleAgainBtn = $('#shuffleAgainBtn');
+  const saveSnapshotBtn = $('#saveSnapshotBtn');
+  const clearAllBtn = $('#clearAllBtn');
+  const teamsEl = $('#teams');
+  const marquee = $('#marquee');
+  const roller = $('#roller');
+  const rollerInner = $('#rollerInner');
+  const historyEl = $('#history');
+  const exportCsvBtn = $('#exportCsvBtn');
+  const copyTextBtn = $('#copyTextBtn');
+  const clearHistoryBtn = $('#clearHistoryBtn');
+  const confettiEl = $('#confetti');
+
+  const LS_HISTORY_KEY = 'dramaticTeamHistory/v1';
+
+  let currentSplit = null; // {teams: [ {name, members:[]}, ...], seed, timestamp}
+  let lastNames = [];
+
+  // Utilities
+  function parseNames(raw){
+    return raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  }
+  function dedupe(arr){
+    const seen = new Set(); const out = [];
+    for(const v of arr){
+      const key = v.toLowerCase();
+      if(!seen.has(key)){ seen.add(key); out.push(v); }
+    }
+    return out;
+  }
+  function shuffle(arr, rng=Math.random){
+    const a = arr.slice();
+    for(let i=a.length-1; i>0; i--){
+      const j = Math.floor(rng()*(i+1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function seededRng(seed){
+    // Mulberry32
+    let t = seed >>> 0;
+    return function(){
+      t += 0x6D2B79F5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    }
+  }
+  function hash(str){
+    let h=2166136261>>>0;
+    for(let i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h>>>0;
+  }
+  function timeStr(ts){
+    const d = new Date(ts);
+    return d.toLocaleString([], {hour12:false});
+  }
+
+  // Team logic
+  function splitIntoTeams(names, teamCount, balanced=true, rng=Math.random){
+    const shuffled = shuffle(names, rng);
+    const teams = Array.from({length: teamCount}, (_,i)=>({name:`Team ${i+1}`, members:[]}));
+    if(!balanced){
+      // Simple round-robin
+      shuffled.forEach((n,i)=> teams[i % teamCount].members.push(n));
+      return teams;
+    }
+    // Balanced: distribute closest to equal sizes
+    const base = Math.floor(shuffled.length / teamCount);
+    const extra = shuffled.length % teamCount; // first 'extra' teams get +1
+    let idx = 0;
+    for(let t=0; t<teamCount; t++){
+      const size = base + (t < extra ? 1 : 0);
+      teams[t].members = shuffled.slice(idx, idx+size);
+      idx += size;
+    }
+    return teams;
+  }
+
+  function renderTeams(split){
+    teamsEl.innerHTML = '';
+    split.teams.forEach((t, i)=>{
+      const card = document.createElement('div');
+      card.className = 'team';
+      card.innerHTML = `
+        <header>
+          <input aria-label="Team name" value="${escapeHtml(t.name)}" data-team-index="${i}">
+          <span class="badge">${t.members.length}</span>
+        </header>
+        <ul>${t.members.map(m=>`<li>${escapeHtml(m)}</li>`).join('')}</ul>
+      `;
+      const input = card.querySelector('input');
+      input.addEventListener('input', e=>{
+        const idx = +e.target.dataset.teamIndex;
+        currentSplit.teams[idx].name = e.target.value;
+        // live update history preview not needed; we keep only on save
+      });
+      teamsEl.appendChild(card);
+    });
+  }
+
+  function dramaticCycle(names, onFinish){
+    marquee.innerHTML = '';
+    marquee.setAttribute('aria-hidden','false');
+    roller.style.display = 'block';
+
+    // Build a cycle list of random names
+    const cycleNames = shuffle(names).slice(0, Math.min(8, names.length));
+    let tick = 0;
+    const timer = setInterval(()=>{
+      rollerInner.textContent = cycleNames[tick % cycleNames.length] || '…';
+      tick++;
+    }, 120);
+
+    // Confetti and stop after 2.2s
+    setTimeout(()=>{
+      clearInterval(timer);
+      marquee.innerHTML = cycleNames.map(n=> `<span class="chip">${escapeHtml(n)}</span>`).join('');
+      shootConfetti(120);
+      setTimeout(()=>{
+        roller.style.display='none';
+        marquee.setAttribute('aria-hidden','true');
+        onFinish && onFinish();
+      }, 600);
+    }, 2200);
+  }
+
+  function shootConfetti(count=80){
+    for(let i=0;i<count;i++){
+      const p = document.createElement('div');
+      p.className = 'piece';
+      const huePick = i%5;
+      p.style.background = huePick===0 ? '#ffc857'
+        : huePick===1 ? '#7b8cff'
+        : huePick===2 ? '#60f0a6'
+        : huePick===3 ? '#ff6b6b' : '#c3a6ff';
+      p.style.left = Math.random()*100+'%';
+      p.style.animationDuration = (0.9 + Math.random()*1.8)+'s';
+      p.style.transform = `rotate(${Math.random()*360}deg)`;
+      confettiEl.appendChild(p);
+      setTimeout(()=>p.remove(), 2400);
+    }
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[s]));
+  }
+
+  function doSplit(usePreviousSeed=false){
+    const rawNames = parseNames(textarea.value);
+    if(rawNames.length === 0){ alert('Please enter at least one name.'); return; }
+    let names = removeDupes.checked ? dedupe(rawNames) : rawNames.slice();
+    lastNames = names.slice();
+
+    const teamCount = Math.max(1, Math.min(32, parseInt(teamCountInput.value||'2',10)));
+    teamCountInput.value = teamCount;
+
+    const seed = usePreviousSeed && currentSplit ? currentSplit.seed : hash(names.join('|') + '|' + Date.now());
+    const rng = seededRng(seed);
+
+    if (dramaticReveal.checked){
+      dramaticCycle(names, ()=>{
+        currentSplit = {
+          teams: splitIntoTeams(names, teamCount, balanceTeams.checked, rng),
+          seed, timestamp: Date.now()
+        };
+        renderTeams(currentSplit);
+        updateButtons();
+      });
+    } else {
+      currentSplit = {
+        teams: splitIntoTeams(names, teamCount, balanceTeams.checked, rng),
+        seed, timestamp: Date.now()
+      };
+      renderTeams(currentSplit);
+      updateButtons();
+    }
+  }
+
+  function updateButtons(){
+    const hasSplit = !!currentSplit;
+    shuffleAgainBtn.disabled = !hasSplit;
+    saveSnapshotBtn.disabled = !hasSplit;
+  }
+
+  // History
+  function loadHistory(){
+    try{
+      const raw = localStorage.getItem(LS_HISTORY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+  function saveHistory(list){
+    localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(list));
+  }
+  function pushHistory(split){
+    const hist = loadHistory();
+    hist.unshift({
+      timestamp: split.timestamp,
+      teams: split.teams.map(t=>({name:t.name, members:t.members.slice()})),
+      seed: split.seed
+    });
+    saveHistory(hist);
+    renderHistory();
+  }
+  function renderHistory(){
+    const hist = loadHistory();
+    historyEl.innerHTML = '';
+    if(hist.length===0){
+      historyEl.innerHTML = `<div class="tips">No saved splits yet. Click “Save to history”.</div>`;
+      return;
+    }
+    hist.forEach((item, idx)=>{
+      const div = document.createElement('div');
+      div.className = 'hist-item';
+      const allNames = item.teams.flatMap(t=>t.members);
+      div.innerHTML = `
+        <div class="hist-top">
+          <strong>Split #${hist.length - idx}</strong>
+          <span class="time">• ${escapeHtml(timeStr(item.timestamp))}</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost" data-load="${idx}">Load</button>
+          <button class="btn btn-danger" data-del="${idx}">Delete</button>
+        </div>
+        <div class="hist-teams">
+          ${item.teams.map(t=> `<span>${escapeHtml(t.name)}: ${t.members.length}</span>`).join('')}
+        </div>
+        <div class="tips" style="margin-top:6px">${allNames.length} names</div>
+      `;
+      div.querySelector('[data-load]').addEventListener('click', ()=>{
+        currentSplit = JSON.parse(JSON.stringify(item));
+        renderTeams(currentSplit);
+        updateButtons();
+      });
+      div.querySelector('[data-del]').addEventListener('click', ()=>{
+        const h2 = loadHistory();
+        h2.splice(idx,1);
+        saveHistory(h2);
+        renderHistory();
+      });
+      historyEl.appendChild(div);
+    });
+  }
+
+  function exportCSV(){
+    const hist = loadHistory();
+    if(hist.length===0){ alert('No history to export.'); return; }
+    let rows = [['Timestamp','Team','Member']];
+    hist.forEach(item=>{
+      const ts = new Date(item.timestamp).toISOString();
+      item.teams.forEach(team=>{
+        if(team.members.length===0){
+          rows.push([ts, team.name, '']);
+        } else {
+          team.members.forEach(m=> rows.push([ts, team.name, m]));
+        }
+      });
+    });
+    const csv = rows.map(r=> r.map(x=>{
+      if(x==null) return '';
+      const s = String(x).replace(/"/g,'""');
+      return /[",\n]/.test(s) ? `"${s}"` : s;
+    }).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'team-splits.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function copyAsText(){
+    if(!currentSplit){ alert('Make a split first.'); return; }
+    const lines = [];
+    currentSplit.teams.forEach(t=>{
+      lines.push(`== ${t.name} (${t.members.length}) ==`);
+      if(t.members.length){
+        lines.push('• ' + t.members.join('\n• '));
+      }
+      lines.push('');
+    });
+    const text = lines.join('\n');
+    navigator.clipboard.writeText(text).then(()=>{
+      alert('Copied current split to clipboard.');
+    }, ()=>{
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); alert('Copied!'); } catch(e){ }
+      ta.remove();
+    });
+  }
+
+  // Events
+  randomiseBtn.addEventListener('click', ()=> doSplit(false));
+  shuffleAgainBtn.addEventListener('click', ()=> doSplit(false));
+  saveSnapshotBtn.addEventListener('click', ()=>{
+    if(currentSplit){ pushHistory(currentSplit); }
+  });
+  clearAllBtn.addEventListener('click', ()=>{
+    if(confirm('Clear names and results?')){
+      textarea.value='';
+      teamsEl.innerHTML='';
+      marquee.innerHTML='';
+      roller.style.display='none';
+      currentSplit=null;
+      updateButtons();
+    }
+  });
+  exportCsvBtn.addEventListener('click', exportCSV);
+  copyTextBtn.addEventListener('click', copyAsText);
+  clearHistoryBtn.addEventListener('click', ()=>{
+    if(confirm('Clear ALL saved history?')){
+      saveHistory([]);
+      renderHistory();
+    }
+  });
+
+  // Keyboard niceties
+  textarea.addEventListener('keydown', e=>{
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='enter'){
+      e.preventDefault(); doSplit(false);
+    }
+  });
+
+  // Initial
+  renderHistory();
+})();
+</script>
+</body>
+</html>
